@@ -14,14 +14,10 @@ use NIN\RequestLogAnalyzer\Contracts\GeoIpResolverInterface;
  * required (DIP).
  *
  * Private/reserved IPs are skipped immediately (no HTTP call).
- * Per-process in-memory cache avoids redundant lookups within a worker.
  * All errors are swallowed; geo data is optional/supplementary.
  */
 class GeoIpResolver implements GeoIpResolverInterface
 {
-    /** Per-process IP → geo cache. */
-    private array $cache = [];
-
     /**
      * Resolve geo data for the given IP.
      *
@@ -43,10 +39,6 @@ class GeoIpResolver implements GeoIpResolverInterface
             FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE
         )) {
             return $blank;
-        }
-
-        if (array_key_exists($ip, $this->cache)) {
-            return $this->cache[$ip];
         }
 
         try {
@@ -74,14 +66,6 @@ class GeoIpResolver implements GeoIpResolverInterface
             $result = $blank;
         }
 
-        $this->cache[$ip] = $result;
-
         return $result;
-    }
-
-    /** Flush the in-process cache (useful in tests). */
-    public function flush(): void
-    {
-        $this->cache = [];
     }
 }

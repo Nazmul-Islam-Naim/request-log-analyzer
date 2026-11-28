@@ -4,7 +4,6 @@ namespace NIN\RequestLogAnalyzer\Repositories;
 
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use NIN\RequestLogAnalyzer\Contracts\RequestRepositoryInterface;
 use NIN\RequestLogAnalyzer\Models\Query;
@@ -194,65 +193,24 @@ class RequestRepository implements RequestRepositoryInterface
 
     public function topRoutes(int $limit = 8): Collection
     {
-        $cacheKey = "rla.top_routes.{$limit}";
-
-        $rows = Cache::remember($cacheKey, 300, fn () => DB::table('rla_requests')
+        return DB::table('rla_requests')
             ->selectRaw('uri, COUNT(*) as count')
             ->groupBy('uri')
             ->orderByDesc('count')
             ->limit($limit)
-            ->get()
-            ->all()  // plain PHP array of stdClass — survives all cache drivers
-        );
-
-        // Guard against stale or corrupt cached values (e.g. a serialized
-        // Collection from an older code version, or __PHP_Incomplete_Class
-        // objects produced when the database cache driver deserializes data
-        // whose class is no longer resolvable). Discard and re-fetch.
-        if (! is_array($rows) || $this->hasStaleCacheRows($rows)) {
-            Cache::forget($cacheKey);
-            $rows = DB::table('rla_requests')
-                ->selectRaw('uri, COUNT(*) as count')
-                ->groupBy('uri')
-                ->orderByDesc('count')
-                ->limit($limit)
-                ->get()
-                ->all();
-        }
-
-        return collect($rows);
+            ->get();
     }
 
     public function countryStats(int $limit = 10): Collection
     {
-        $cacheKey = "rla.country_stats.{$limit}";
-
-        $rows = Cache::remember($cacheKey, 300, fn () => DB::table('rla_requests')
+        return DB::table('rla_requests')
             ->selectRaw('country, COUNT(*) as count')
             ->whereNotNull('country')
             ->where('country', '!=', '')
             ->groupBy('country')
             ->orderByDesc('count')
             ->limit($limit)
-            ->get()
-            ->all()  // plain PHP array of stdClass — survives all cache drivers
-        );
-
-        // Same stale-cache guard as topRoutes().
-        if (! is_array($rows) || $this->hasStaleCacheRows($rows)) {
-            Cache::forget($cacheKey);
-            $rows = DB::table('rla_requests')
-                ->selectRaw('country, COUNT(*) as count')
-                ->whereNotNull('country')
-                ->where('country', '!=', '')
-                ->groupBy('country')
-                ->orderByDesc('count')
-                ->limit($limit)
-                ->get()
-                ->all();
-        }
-
-        return collect($rows);
+            ->get();
     }
 
     public function countryStatsAll(?string $from = null, ?string $to = null): Collection
@@ -272,27 +230,6 @@ class RequestRepository implements RequestRepositoryInterface
         }
 
         return $query->get();
-    }
-
-    /**
-     * Return true if the first element of a cached rows array is not a plain,
-     * fully-resolved stdClass object. This catches two failure modes:
-     *
-     *  1. An old Collection was stored before the ->all() call was added.
-     *  2. The database cache driver deserialized the data into
-     *     __PHP_Incomplete_Class objects (class not found at unserialize time).
-     */
-    private function hasStaleCacheRows(array $rows): bool
-    {
-        if (empty($rows)) {
-            return false;
-        }
-
-        $first = reset($rows);
-
-        // get_class() on __PHP_Incomplete_Class returns '__PHP_Incomplete_Class';
-        // on a normal stdClass it returns 'stdClass'.
-        return ! is_object($first) || get_class($first) === '__PHP_Incomplete_Class';
     }
 
     public function analyticsTopByCount(int $limit = 15): Collection

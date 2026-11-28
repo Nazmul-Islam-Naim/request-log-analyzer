@@ -5,7 +5,6 @@ namespace NIN\RequestLogAnalyzer\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use NIN\RequestLogAnalyzer\Contracts\ClearServiceInterface;
 use NIN\RequestLogAnalyzer\Contracts\ErrorRepositoryInterface;
@@ -68,29 +67,25 @@ class RequestLogController extends Controller
 
         // whereBetween uses the created_at index; whereDate() would wrap the
         // column in DATE() and make the index unusable.
-        $todayRequests = Cache::remember('rla.today_requests', 60, fn () => DB::table('rla_requests')
+        $todayRequests = DB::table('rla_requests')
             ->whereBetween('created_at', [today()->startOfDay(), today()->endOfDay()])
-            ->count()
-        );
+            ->count();
 
-        // Short TTL (30 s) — this is displayed as "live" on the dashboard.
-        $activeUsersNow = Cache::remember('rla.active_users_now', 30, fn () => DB::table('rla_requests')
+        $activeUsersNow = DB::table('rla_requests')
             ->whereNotNull('user_id')
             ->where('created_at', '>=', now()->subMinutes(
                 (int) config('request-log-analyzer.active_users_window_minutes', 5)
             ))
             ->distinct('user_id')
-            ->count('user_id')
-        );
+            ->count('user_id');
 
         // Re-use the already-fetched $topRoutes collection — zero extra query.
         $topRoute = $topRoutes->first();
 
-        $totalLoggedUsers = Cache::remember('rla.total_logged_users', 300, fn () => DB::table('rla_requests')
+        $totalLoggedUsers = DB::table('rla_requests')
             ->whereNotNull('user_id')
             ->distinct('user_id')
-            ->count('user_id')
-        );
+            ->count('user_id');
 
         return view('request-log-analyzer::dashboard', compact(
             'logs', 'stats', 'recentErrors', 'slowQueries',
