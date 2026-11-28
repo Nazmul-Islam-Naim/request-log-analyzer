@@ -434,6 +434,47 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Rate Limiting Detection
+    |--------------------------------------------------------------------------
+    | Tracks per-user and per-IP request volume (rla_api_rate_usage) and
+    | raises incidents (rla_rate_limit_incidents) when a threshold is
+    | exceeded. This is detection/alerting only — it does not block requests.
+    |
+    | enabled  — master switch. When false, no usage rows are written and no
+    |            incidents are ever created (checked once per request in
+    |            TrackRequest::terminate(), so leave this off unless you use
+    |            the API Insights dashboard page or the incident data).
+    | channels — where rate-limit alerts are sent: 'log', 'email', 'discord'.
+    |
+    | users.enabled / users.threshold — per-authenticated-user request cap.
+    | ips.enabled   / ips.threshold   — per-IP request cap (covers guests too).
+    | Both thresholds are counts within the period passed to
+    | RateLimiterService::checkAllLimits() (currently 'minute').
+    |
+    | Env: REQUEST_LOG_ANALYZER_RATE_LIMITS_ENABLED
+    |      REQUEST_LOG_ANALYZER_RATE_LIMITS_CHANNELS
+    |      REQUEST_LOG_ANALYZER_RATE_LIMIT_USERS_ENABLED
+    |      REQUEST_LOG_ANALYZER_RATE_LIMIT_USERS_THRESHOLD
+    |      REQUEST_LOG_ANALYZER_RATE_LIMIT_IPS_ENABLED
+    |      REQUEST_LOG_ANALYZER_RATE_LIMIT_IPS_THRESHOLD
+    */
+    'rate_limits' => [
+        'enabled'  => env('REQUEST_LOG_ANALYZER_RATE_LIMITS_ENABLED', false),
+        'channels' => explode(',', env('REQUEST_LOG_ANALYZER_RATE_LIMITS_CHANNELS', 'log')),
+
+        'users' => [
+            'enabled'   => env('REQUEST_LOG_ANALYZER_RATE_LIMIT_USERS_ENABLED', true),
+            'threshold' => (int) env('REQUEST_LOG_ANALYZER_RATE_LIMIT_USERS_THRESHOLD', 100),
+        ],
+
+        'ips' => [
+            'enabled'   => env('REQUEST_LOG_ANALYZER_RATE_LIMIT_IPS_ENABLED', true),
+            'threshold' => (int) env('REQUEST_LOG_ANALYZER_RATE_LIMIT_IPS_THRESHOLD', 500),
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Alert System
     |--------------------------------------------------------------------------
     | Trigger and send alerts when error or slow request thresholds are exceeded.
