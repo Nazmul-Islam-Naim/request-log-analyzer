@@ -34,9 +34,17 @@ return new class extends Migration
         // directly, so we fall back to a raw DDL statement.
         // 200 chars covers the vast majority of real-world route URIs and fits
         // well within InnoDB's 3072-byte page limit (utf8mb4 × 200 = 800 bytes).
-        DB::statement(
-            'CREATE INDEX idx_requests_uri_prefix ON rla_requests (uri(200))'
-        );
+        // Prefix-length syntax is MySQL/MariaDB only; other drivers get a
+        // plain index under the same name.
+        if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            DB::statement(
+                'CREATE INDEX idx_requests_uri_prefix ON rla_requests (uri(200))'
+            );
+        } else {
+            Schema::table('rla_requests', function (Blueprint $table) {
+                $table->index('uri', 'idx_requests_uri_prefix');
+            });
+        }
 
         // ── rla_queries ───────────────────────────────────────────────────────
         Schema::table('rla_queries', function (Blueprint $table) {
@@ -51,7 +59,13 @@ return new class extends Migration
             $table->dropIndex('idx_requests_user_created');
         });
 
-        DB::statement('DROP INDEX idx_requests_uri_prefix ON rla_requests');
+        if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            DB::statement('DROP INDEX idx_requests_uri_prefix ON rla_requests');
+        } else {
+            Schema::table('rla_requests', function (Blueprint $table) {
+                $table->dropIndex('idx_requests_uri_prefix');
+            });
+        }
 
         Schema::table('rla_queries', function (Blueprint $table) {
             $table->dropIndex('idx_queries_created_at');
