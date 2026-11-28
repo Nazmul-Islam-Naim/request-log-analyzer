@@ -716,6 +716,27 @@ php artisan vendor:publish --tag=request-log-analyzer-views --force
 php artisan view:clear
 ```
 
+**Intermittent "View [request-log-analyzer::xxx] not found" only in production, only after a deploy** — this is
+almost always a stale OPcache/`realpath_cache` on PHP-FPM workers, not a package bug. Zero-downtime deployers
+(Envoyer, Deployer, Capistrano) swap a `current` symlink to a new `releases/N` directory; a worker that already
+resolved the package's view path under the *old* release keeps that stale absolute path cached (`realpath_cache_ttl`
+defaults to 120s, and `opcache.validate_timestamps=0` — common in production — never re-checks it). Once the old
+release directory is pruned, that worker's cached path 404s and the view finder reports "not found", while other
+(freshly-spawned) workers serve the page fine — the telltale intermittent signature.
+
+Fix: reload PHP-FPM as the last step of every deploy so workers drop both caches and re-resolve against the new
+symlink target:
+
+```bash
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+php artisan package:discover --ansi
+sudo systemctl reload php8.3-fpm   # the actual fix — clears OPcache + realpath_cache on all workers
+```
+
+Lowering `realpath_cache_ttl` is a partial mitigation; it does not replace the FPM reload.
+
 ### "Class not found" after install
 
 ```bash
