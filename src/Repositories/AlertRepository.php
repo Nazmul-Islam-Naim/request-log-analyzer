@@ -2,41 +2,64 @@
 
 namespace NIN\RequestLogAnalyzer\Repositories;
 
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use NIN\RequestLogAnalyzer\Contracts\AlertRepositoryInterface;
 
 /**
- * AlertRepository — tracks alert state using Laravel's cache.
+ * AlertRepository — persists alert state in the rla_alert_states table.
  *
- * Uses cache to store the last time each alert type was sent, allowing
- * efficient cooldown checking without database writes.
+ * Stores the last time each alert type was sent so AlertChecker can honour
+ * the configured cooldown. Persistent storage (rather than a TTL cache) means
+ * the timestamp never silently expires and re-arms an alert early.
  *
- * Cache keys:
- *   rla_alert_error_last    — last time error alert was sent (Unix timestamp)
- *   rla_alert_slow_last     — last time slow request alert was sent (Unix timestamp)
+ * Rows (alert_type):
+ *   error — last time an error alert was sent
+ *   slow  — last time a slow request alert was sent
  */
 class AlertRepository implements AlertRepositoryInterface
 {
-    private const CACHE_ERROR_KEY = 'rla_alert_error_last';
-    private const CACHE_SLOW_KEY = 'rla_alert_slow_last';
+    private const TABLE = 'rla_alert_states';
+
+    private const TYPE_ERROR = 'error';
+
+    private const TYPE_SLOW = 'slow';
 
     public function getLastErrorAlertTime(): ?int
     {
-        return Cache::get(self::CACHE_ERROR_KEY);
+        return $this->getLastSentAt(self::TYPE_ERROR);
     }
 
     public function getLastSlowAlertTime(): ?int
     {
-        return Cache::get(self::CACHE_SLOW_KEY);
+        return $this->getLastSentAt(self::TYPE_SLOW);
     }
 
     public function recordErrorAlert(): void
     {
-        Cache::put(self::CACHE_ERROR_KEY, time(), now()->addHours(24));
+        $this->record(self::TYPE_ERROR);
     }
 
     public function recordSlowAlert(): void
     {
-        Cache::put(self::CACHE_SLOW_KEY, time(), now()->addHours(24));
+        $this->record(self::TYPE_SLOW);
+    }
+
+    private function getLastSentAt(string $type): ?int
+    {
+        $value = DB::table(self::TABLE)
+            ->where('alert_type', $type)
+            ->value('last_sent_at');
+
+        return $value === null ? null : Carbon::parse($value)->getTimestamp();
+    }
+
+    private function record(string $type): void
+    {
+        DB::table(self::TABLE)->upsert(
+            [['alert_type' => $type, 'last_sent_at' => Carbon::now()]],
+            ['alert_type'],
+            ['last_sent_at']
+        );
     }
 }
