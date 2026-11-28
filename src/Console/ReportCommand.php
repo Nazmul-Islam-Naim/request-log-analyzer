@@ -66,7 +66,7 @@ class ReportCommand extends Command
 
         // â”€â”€ Formatted console output â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         $this->newLine();
-        $this->line('  <fg=blue;options=bold>Request Log Analyzer â€” Report</>');
+        $this->line('  <fg=blue;options=bold>Request Log Analyzer — Report</>');
         $this->line("  <fg=gray>Period: {$label}</>");
         $this->line('  <fg=gray>Generated: '.now()->format('Y-m-d H:i:s').'</>');
         $this->newLine();
@@ -94,7 +94,7 @@ class ReportCommand extends Command
                 ['#', 'URI', 'Hits', 'Avg ms', 'Max ms'],
                 $topRoutes->map(fn ($r, $i) => [
                     $i + 1,
-                    mb_strimwidth($r->uri, 0, 60, 'â€¦'),
+                    mb_strimwidth($r->uri, 0, 60, '…'),
                     number_format($r->hits),
                     number_format($r->avg_ms, 1),
                     number_format($r->max_ms),
@@ -109,7 +109,7 @@ class ReportCommand extends Command
                 ['#', 'URI', 'Hits', 'Avg ms'],
                 $slowestRoutes->map(fn ($r, $i) => [
                     $i + 1,
-                    mb_strimwidth($r->uri, 0, 60, 'â€¦'),
+                    mb_strimwidth($r->uri, 0, 60, '…'),
                     number_format($r->hits),
                     number_format($r->avg_ms, 1),
                 ])->toArray()
@@ -124,7 +124,7 @@ class ReportCommand extends Command
                 $recentErrors->map(fn ($e) => [
                     strtoupper($e->severity),
                     class_basename($e->exception_class),
-                    mb_strimwidth($e->message, 0, 50, 'â€¦'),
+                    mb_strimwidth($e->message, 0, 50, '…'),
                     Carbon::parse($e->created_at)->diffForHumans(),
                 ])->toArray()
             );

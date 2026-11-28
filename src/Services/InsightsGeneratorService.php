@@ -3,14 +3,9 @@
 namespace NIN\RequestLogAnalyzer\Services;
 
 use Illuminate\Support\Facades\DB;
-use NIN\RequestLogAnalyzer\Contracts\RequestRepositoryInterface;
 
 class InsightsGeneratorService
 {
-    public function __construct(
-        private readonly RequestRepositoryInterface $requests,
-    ) {}
-
     /**
      * Generate intelligent insights based on request data
      */
@@ -67,7 +62,7 @@ class InsightsGeneratorService
             $insights[] = [
                 'type' => 'performance',
                 'title' => "Route {$route->uri} is slower than average",
-                'message' => "Average response time: {$route->avg_ms}ms (${percent}% slower than {$avgTime}ms average)",
+                'message' => "Average response time: {$route->avg_ms}ms ({$percent}% slower than {$avgTime}ms average)",
                 'severity' => 'warning',
                 'severity_order' => 2,
                 'icon' => '⚠️',
@@ -220,7 +215,7 @@ class InsightsGeneratorService
             $insights[] = [
                 'type' => 'usage',
                 'title' => 'High request volume detected',
-                'message' => "Current hour: $currentHourRequests requests (${increase}% above average of {$avgHourlyRequests})",
+                'message' => "Current hour: {$currentHourRequests} requests ({$increase}% above average of {$avgHourlyRequests})",
                 'severity' => 'info',
                 'severity_order' => 1,
                 'icon' => '📈',
@@ -234,7 +229,7 @@ class InsightsGeneratorService
             $insights[] = [
                 'type' => 'usage',
                 'title' => 'Low request volume detected',
-                'message' => "Current hour: $currentHourRequests requests (${decrease}% below average of {$avgHourlyRequests})",
+                'message' => "Current hour: {$currentHourRequests} requests ({$decrease}% below average of {$avgHourlyRequests})",
                 'severity' => 'info',
                 'severity_order' => 1,
                 'icon' => '📉',

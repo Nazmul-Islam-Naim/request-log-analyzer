@@ -15,7 +15,7 @@ use NIN\RequestLogAnalyzer\Contracts\RequestRepositoryInterface;
 use NIN\RequestLogAnalyzer\Contracts\StepRepositoryInterface;
 
 /**
- * PersistRequestLog â€” async queue job for writing request log data.
+ * PersistRequestLog — async queue job for writing request log data.
  *
  * Dispatched by TrackRequest::terminate() when `async_logging` is enabled.
  * All in-memory data (queries, errors, steps) is serialized into the job
@@ -26,8 +26,8 @@ use NIN\RequestLogAnalyzer\Contracts\StepRepositoryInterface;
  * from the web worker entirely.
  *
  * SOLID notes:
- *  - handle() receives repository interfaces via Laravel's DI â€” fully mockable.
- *  - No direct DB::table() calls â€” all persistence is delegated to repositories.
+ *  - handle() receives repository interfaces via Laravel's DI — fully mockable.
+ *  - No direct DB::table() calls — all persistence is delegated to repositories.
  *
  * Retry/timeout policy:
  *   - 3 retries on failure (transient DB/network errors)
@@ -74,7 +74,7 @@ class PersistRequestLog implements ShouldQueue
         QueryRepositoryInterface $queryRepo,
         StepRepositoryInterface $stepRepo,
     ): void {
-        // GeoIP resolves in the worker â€” zero impact on web response time.
+        // GeoIP resolves in the worker — zero impact on web response time.
         $geo = $geoIpResolver->lookup($this->snapshot['ip'] ?? '');
 
         $requestId = $requestRepo->create([

@@ -32,7 +32,7 @@ class AlertChecker
     {
         $config = config('request-log-analyzer.alerts.error_alerts');
 
-        if (! $config['enabled'] ?? false) {
+        if (! ($config['enabled'] ?? false)) {
             return null;
         }
 
@@ -67,7 +67,7 @@ class AlertChecker
     {
         $config = config('request-log-analyzer.alerts.slow_request_alerts');
 
-        if (! $config['enabled'] ?? false) {
+        if (! ($config['enabled'] ?? false)) {
             return null;
         }
 
